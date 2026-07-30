@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Open-Source LLM Observability Exporter | OpenTelemetry for Multi-Step AI Agents</title>
+  <meta name="description" content="OpenTelemetry exporter designed to parse multi-step AI agent traces and output into traditional enterprise monitoring formats: Prometheus, Datadog, StatsD, Elasticsearch, Grafana Loki, and Splunk HEC.">
+  
+  <!-- CSS & Dependencies -->
+  <link rel="stylesheet" href="./css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-[#07090e] text-slate-100 min-h-screen flex flex-col antialiased selection:bg-cyan-500 selection:text-black">
+
+  <!-- Main Top Navigation -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/80 glass-nav">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 p-0.5 shadow-lg shadow-cyan-500/20">
+          <div class="w-full h-full bg-slate-950 rounded-[10px] flex items-center justify-center">
+            <i data-lucide="activity" class="w-5 h-5 text-cyan-400"></i>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-bold tracking-tight text-gradient-cyan">OTel LLM Exporter</h1>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cyan-950 text-cyan-400 border border-cyan-800/60">v1.2.0 Open-Source</span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Multi-Step AI Agent OpenTelemetry Parser & Enterprise Exporter</p>
+        </div>
+      </div>
+
+      <!-- Center View Switcher Tabs -->
+      <nav class="hidden md:flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800" id="main-nav-tabs">
+        <button data-view="visualizer" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-2 text-cyan-300 bg-slate-900 border border-slate-700/80 shadow-sm">
+          <i data-lucide="git-merge" class="w-3.5 h-3.5 text-cyan-400"></i>
+          Trace DAG Tree
+        </button>
+        <button data-view="studio" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-2 text-slate-400 hover:text-slate-200 hover:bg-slate-900/50">
+          <i data-lucide="send" class="w-3.5 h-3.5 text-emerald-400"></i>
+          Exporter Studio
+        </button>
+        <button data-view="dashboard" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-2 text-slate-400 hover:text-slate-200 hover:bg-slate-900/50">
+          <i data-lucide="layout-dashboard" class="w-3.5 h-3.5 text-orange-400"></i>
+          Grafana Board
+        </button>
+        <button data-view="config" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-2 text-slate-400 hover:text-slate-200 hover:bg-slate-900/50">
+          <i data-lucide="sliders" class="w-3.5 h-3.5 text-indigo-400"></i>
+          Pipeline Config
+        </button>
+        <button data-view="sdk" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-2 text-slate-400 hover:text-slate-200 hover:bg-slate-900/50">
+          <i data-lucide="code-2" class="w-3.5 h-3.5 text-purple-400"></i>
+          SDK / Collector
+        </button>
+      </nav>
+
+      <!-- Right Action Controls -->
+      <div class="flex items-center gap-3">
+        <!-- Sample Trace Selector -->
+        <div class="relative">
+          <select id="sample-trace-select" class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs font-medium text-slate-200 focus:outline-none focus:border-cyan-500 cursor-pointer">
+            <!-- Populated dynamically -->
+          </select>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile View Navigation Bar -->
+  <div class="md:hidden bg-slate-950 border-b border-slate-800 p-2 overflow-x-auto flex items-center gap-2" id="mobile-nav-tabs">
+    <button data-view="visualizer" class="nav-tab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-cyan-300">Trace DAG Tree</button>
+    <button data-view="studio" class="nav-tab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400">Exporter Studio</button>
+    <button data-view="dashboard" class="nav-tab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400">Grafana Board</button>
+    <button data-view="config" class="nav-tab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400">Pipeline Config</button>
+    <button data-view="sdk" class="nav-tab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400">SDK Snippets</button>
+  </div>
+
+  <!-- Main Workspace Viewport -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div id="main-view-container">
+      <!-- Dynamic Views rendered here -->
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-800/60 py-4 bg-slate-950/60 text-center text-xs text-slate-500">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <div>OpenTelemetry GenAI Semantic Conventions • Supports Prometheus, Datadog, StatsD, Elasticsearch, Loki & Splunk HEC</div>
+      <div class="flex items-center gap-3 font-mono">
+        <span class="text-cyan-400">OTel GenAI v1.2</span>
+        <span>•</span>
+        <span class="text-emerald-400">6 Enterprise Formats</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Application Script Bootstrap (ES Modules) -->
+  <script type="module">
+    import { DEFAULT_CONFIG, EXPORTER_TARGETS } from './js/types.js';
+    import { SAMPLE_TRACES } from './js/sampleTraces.js';
+    import { OtelParser } from './js/engine/otelParser.js';
+    import { renderTraceVisualizer } from './js/components/TraceVisualizer.js';
+    import { renderExporterStudio } from './js/components/ExporterStudio.js';
+    import { renderDashboardSimulator } from './js/components/DashboardSimulator.js';
+    import { renderConfigPipeline } from './js/components/ConfigPipeline.js';
+    import { renderSdkGenerator } from './js/components/SdkGenerator.js';
+
+    // Application State
+    let currentConfig = { ...DEFAULT_CONFIG };
+    let currentTraceRaw = SAMPLE_TRACES[0];
+    let activeView = 'visualizer'; // visualizer | studio | dashboard | config | sdk
+    let activeExporterTarget = EXPORTER_TARGETS.PROMETHEUS;
+    let otelParser = new OtelParser(currentConfig);
+
+    // Initialize UI
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) window.lucide.createIcons();
+
+      // Populate Sample Trace Dropdown
+      const traceSelect = document.getElementById('sample-trace-select');
+      if (traceSelect) {
+        SAMPLE_TRACES.forEach((tr, idx) => {
+          const opt = document.createElement('option');
+          opt.value = idx;
+          opt.textContent = `${tr.name} (${tr.spans.length} spans)`;
+          traceSelect.appendChild(opt);
+        });
+
+        traceSelect.addEventListener('change', (e) => {
+          const idx = parseInt(e.target.value, 10);
+          currentTraceRaw = SAMPLE_TRACES[idx];
+          renderCurrentView();
+        });
+      }
+
+      // Attach Tab Navigation handlers
+      const attachNav = (containerId) => {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        container.querySelectorAll('.nav-tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const view = btn.getAttribute('data-view');
+            if (view) {
+              activeView = view;
+              updateNavStyles();
+              renderCurrentView();
+            }
+          });
+        });
+      };
+
+      attachNav('main-nav-tabs');
+      attachNav('mobile-nav-tabs');
+
+      // Initial Render
+      renderCurrentView();
+    });
+
+    function updateNavStyles() {
+      document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+        const v = btn.getAttribute('data-view');
+        if (v === activeView) {
+          btn.className = 'nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-2 text-cyan-300 bg-slate-900 border border-slate-700/80 shadow-sm';
+        } else {
+          btn.className = 'nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-2 text-slate-400 hover:text-slate-200 hover:bg-slate-900/50';
+        }
+      });
+    }
+
+    function renderCurrentView() {
+      const container = document.getElementById('main-view-container');
+      if (!container) return;
+
+      const parsedTrace = otelParser.parseTrace(currentTraceRaw);
+
+      switch (activeView) {
+        case 'visualizer':
+          renderTraceVisualizer(container, parsedTrace);
+          break;
+
+        case 'studio':
+          renderExporterStudio(
+            container,
+            parsedTrace,
+            currentConfig,
+            activeExporterTarget,
+            (newTarget) => {
+              activeExporterTarget = newTarget;
+              renderCurrentView();
+            }
+          );
+          break;
+
+        case 'dashboard':
+          renderDashboardSimulator(container, parsedTrace);
+          break;
+
+        case 'config':
+          renderConfigPipeline(container, currentConfig, (updatedCfg) => {
+            currentConfig = { ...currentConfig, ...updatedCfg };
+            otelParser = new OtelParser(currentConfig);
+            alert('Pipeline configuration updated!');
+            renderCurrentView();
+          });
+          break;
+
+        case 'sdk':
+          renderSdkGenerator(container);
+          break;
+
+        default:
+          renderTraceVisualizer(container, parsedTrace);
+      }
+    }
+  </script>
+</body>
+</html>
